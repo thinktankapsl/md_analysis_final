@@ -1,0 +1,36 @@
+{
+  "_comment": "Example config matching the uploaded analysis scripts",
+
+  "topology":    "npt.gro",
+  "trajectory":  "final_pbc.xtc",
+
+  "protein":     "protein",
+  "ligand":      "EFZ",
+
+  "timestep":    2.0,
+  "temperature": 300.0,
+  "frame_start": 0,
+  "frame_end":   null,
+  "stride":      1,
+
+  "res_name":    "GLY",
+  "res_id":      190,
+  "cutoff":      3.5,
+
+  "output":      "output",
+
+  "analyses": [
+    "rmsd",
+    "rmsf",
+    "rg",
+    "fel",
+    "binding_energy",
+    "pldist",
+    "ligand_rmsd",
+    "hbond",
+    "ifp",
+    "lig_diagram",
+    "res_interact",
+    "res_distance"
+  ]
+}

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MD Analysis Pipeline</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="brand">
+    <div class="logo">⚛️</div>
+    <div>
+      <div class="org">MD ANALYSIS PIPELINE</div>
+      <div class="title">MD Quick Plot</div>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="#" id="newRunLink">New Run</a>
+    <a href="https://docs.mdanalysis.org" target="_blank" rel="noopener">Docs</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <h1 class="page-title">Run Analysis</h1>
+
+  <!-- ════════════ STEP 1 — UPLOAD ════════════ -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-badge">1</div>
+      <div class="step-title">Upload Files</div>
+    </div>
+
+    <div class="upload-grid">
+      <div class="upload-zone" id="topoZone">
+        <input type="file" id="topoInput" accept=".pdb,.gro,.tpr">
+        <div class="icon">📄</div>
+        <div class="uz-title">Topology File</div>
+        <div class="uz-types">PDB · GRO · TPR</div>
+        <div class="uz-hint">Drag &amp; drop or click to browse</div>
+        <div class="uz-filename" id="topoFilename"></div>
+      </div>
+      <div class="upload-zone" id="trajZone">
+        <input type="file" id="trajInput" accept=".xtc,.trr,.dcd">
+        <div class="icon">🎬</div>
+        <div class="uz-title">Trajectory File</div>
+        <div class="uz-types">XTC · TRR · DCD</div>
+        <div class="uz-hint">Drag &amp; drop or click to browse</div>
+        <div class="uz-filename" id="trajFilename"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ STEP 2 — SELECTIONS ════════════ -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-badge">2</div>
+      <div class="step-title">Selections</div>
+      <span class="step-optional">(optional)</span>
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label for="proteinSel">Protein Selection</label>
+        <input type="text" id="proteinSel" value="protein">
+        <span class="hint">MDAnalysis selection string</span>
+      </div>
+      <div class="field">
+        <label for="ligandSel">Ligand Residue Name <span class="req-tag req-lig">needed for ligand modules</span></label>
+        <input type="text" id="ligandSel" placeholder="e.g. EFZ  LIG  UNL">
+        <span class="hint">Just the resname, e.g. EFZ — not "resname EFZ"</span>
+      </div>
+      <div class="field">
+        <label for="timestepOverride">Timestep Override (ps) — 0 = auto</label>
+        <input type="number" id="timestepOverride" value="0" min="0" step="0.1">
+      </div>
+      <div class="field">
+        <label for="temperatureK">Temperature (K)</label>
+        <input type="number" id="temperatureK" value="300" min="1" step="10">
+      </div>
+    </div>
+
+    <div style="height:1rem"></div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label for="frameStart">Frame Start</label>
+        <input type="number" id="frameStart" value="0" min="0">
+      </div>
+      <div class="field">
+        <label for="frameEnd">Frame End (0 = last)</label>
+        <input type="number" id="frameEnd" value="0" min="0">
+      </div>
+      <div class="field">
+        <label for="strideInput">Stride (every N frames)</label>
+        <input type="number" id="strideInput" value="1" min="1">
+      </div>
+      <div class="field">
+        <label for="cutoffDistance">Contact Cutoff (Å) <span class="req-tag req-lig">interaction-time</span></label>
+        <input type="number" id="cutoffDistance" value="3.5" min="2" max="8" step="0.5">
+      </div>
+    </div>
+
+    <div style="height:1rem"></div>
+
+    <div class="field-grid cols-3">
+      <div class="field">
+        <label for="resName">
+          Residue Name
+          <span class="req-tag req-res">residue–ligand distance only</span>
+        </label>
+        <input type="text" id="resName" placeholder="e.g. GLY">
+        <span class="hint">3-letter code of the residue to analyse</span>
+      </div>
+      <div class="field">
+        <label for="resId">Residue ID <span class="req-tag req-res">residue–ligand distance only</span></label>
+        <input type="number" id="resId" value="0" min="0" step="1">
+        <span class="hint">Sequence number (resid) from your PDB/GRO</span>
+      </div>
+      <div class="field">
+        <label for="ligMinFreq">2D Diagram — Min Frequency (%)</label>
+        <input type="number" id="ligMinFreq" value="10" min="5" max="80" step="5">
+        <span class="hint">Hide residues interacting in &lt; this % of frames</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ STEP 3 — ANALYSES ════════════ -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-badge">3</div>
+      <div class="step-title">Choose Analyses</div>
+    </div>
+
+    <div id="ligandWarning" class="banner warn" style="display:none;">
+      ⚠ One or more selected analyses need a <b>ligand residue name</b> (Step 2). Add it above.
+    </div>
+    <div id="resWarning" class="banner warn" style="display:none;">
+      ⚠ <b>Residue–Ligand Distance</b> also needs Residue Name + Residue ID set in Step 2.
+    </div>
+
+    <!-- Legend for requirement tags -->
+    <div class="req-legend">
+      <span><span class="req-tag req-prot">topology + trajectory</span> Protein topology &amp; trajectory required</span>
+      <span><span class="req-tag req-lig">+ ligand name</span> Also needs ligand residue name (Step 2)</span>
+      <span><span class="req-tag req-res">+ residue name/ID</span> Also needs residue name + ID (Step 2)</span>
+    </div>
+
+    <!-- Group A: protein only -->
+    <div class="module-group">
+      <div class="module-group-title">
+        <span class="req-tag req-prot">topology + trajectory</span>
+        Protein structure &amp; dynamics — no ligand needed
+      </div>
+      <div class="analysis-grid" id="gridProtein"></div>
+    </div>
+
+    <!-- Group B: ligand required -->
+    <div class="module-group">
+      <div class="module-group-title">
+        <span class="req-tag req-lig">topology + trajectory + ligand name</span>
+        Protein–ligand interactions — set ligand name in Step 2
+      </div>
+      <div class="analysis-grid" id="gridLigand"></div>
+    </div>
+
+    <!-- Group C: residue + ligand required -->
+    <div class="module-group">
+      <div class="module-group-title">
+        <span class="req-tag req-res">+ residue name/ID</span>
+        Per-residue analysis — also set residue name &amp; ID in Step 2
+      </div>
+      <div class="analysis-grid" id="gridResidue"></div>
+    </div>
+  </div>
+
+  <div class="run-btn-wrap">
+    <button class="run-btn" id="runBtn" disabled>▶ Run Analysis</button>
+  </div>
+
+  <!-- ════════════ PROGRESS ════════════ -->
+  <div class="progress-card" id="progressCard" style="display:none;">
+    <div class="progress-status" id="progressStatus">Initialising...</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-pct" id="progressPct">0%</div>
+    <div class="progress-meta" id="progressMeta"></div>
+  </div>
+
+  <!-- ════════════ RESULTS ════════════ -->
+  <div id="resultsSection" style="display:none;">
+    <div class="results-header">
+      <h2>Results</h2>
+      <button class="download-all-btn" id="downloadAllBtn">⬇ Download All (ZIP)</button>
+    </div>
+    <div class="results-grid" id="resultsGrid"></div>
+  </div>
+
+</div>
+
+<footer class="app-footer">
+  MD Analysis Pipeline · built on MDAnalysis · runs entirely on your own data
+</footer>
+
+<script>
+  window.MODULE_LABELS    = {{ labels | tojson }};
+  window.NEW_MODULES      = {{ new_modules | tojson }};
+  window.LIGAND_REQUIRED  = {{ ligand_required | tojson }};
+  window.ALL_MODULES      = {{ modules | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

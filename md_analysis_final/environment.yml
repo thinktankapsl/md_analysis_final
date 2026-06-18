@@ -1,0 +1,40 @@
+name: md_analysis
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.10
+  - gcc
+  - gxx
+  - libgcc-ng
+  - libstdcxx-ng
+  - numpy>=1.23
+  - scipy>=1.9
+  - pandas>=1.5
+  - scikit-learn>=1.1
+  - matplotlib>=3.6
+  - seaborn>=0.12
+  - plotly>=5.0
+  - kaleido
+  - mdanalysis>=2.4
+  - mdtraj>=1.9
+  - pyemma>=2.5
+  - openbabel>=3.1
+  - rdkit>=2022
+  - nglview>=3.0
+  - freesasa
+  - jupyter
+  - jupyterlab
+  - ipywidgets
+  - tqdm
+  - biopython>=1.79
+  - networkx
+  - streamlit>=1.28
+  - watchdog
+  - flask>=2.3
+  - werkzeug>=2.3
+  - pip
+  - pip:
+      - prolif>=2.0
+      - plip>=2.3
